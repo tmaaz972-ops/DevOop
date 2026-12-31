@@ -1,5 +1,5 @@
 
-name: Deploy Static Website
+name: Deploy My Static Website
 
 on:
   push:
@@ -18,29 +18,50 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Get repository files
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      # Install Node.js 24
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Verify Node.js installation
+      - name: Check Node Version
+        run: node --version
+
+      # Prepare static website files
+      - name: Build Static Website
+        run: |
+          mkdir -p dist
+          cp index.html style.css script.js dist/
+
+      # Configure GitHub Pages
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      # Upload website files
+      - name: Upload Website Artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./dist
+
   deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
-    runs-on: ubuntu-latest
-
     steps:
-      # Step 1: Checkout repository
-      - name: Checkout Repository
-        uses: actions/checkout@v6
-
-      # Step 2: Setup GitHub Pages
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      # Step 3: Upload website files
-      - name: Upload Website
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: .
-
-      # Step 4: Deploy website
-      - name: Deploy to GitHub Pages
+      # Publish website
+      - name: Deploy Website
         id: deployment
         uses: actions/deploy-pages@v4
